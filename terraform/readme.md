@@ -10,10 +10,10 @@ This Terraform configuration deploys an **AI Landing Zone** which is a complete 
 
 ### 1. Install Required Tools
 
-**Terraform (version 1.9 or higher, but less than 2.0):**
+**Terraform (version 1.10 or higher, but less than 2.0):**
 - Download from [terraform.io](https://www.terraform.io/downloads.html)
 - After installation, verify by running: `terraform --version`
-- You should see output like: `Terraform v1.9.x`
+- You should see output like: `Terraform v1.10.x`
 
 **Azure CLI:**
 - Download from [docs.microsoft.com/en-us/cli/azure/install-azure-cli](https://docs.microsoft.com/en-us/cli/azure/install-azure-cli)
@@ -234,15 +234,24 @@ The code has default values, but you can customize them by creating a `terraform
 enable_telemetry = true  # Set to false if you don't want to send telemetry to Microsoft
 ```
 
-**Note:** The location and resource names are hardcoded in `main.tf`. If you want to change them, edit `main.tf` directly:
-- Look for `location = "swedencentral"` (line ~17)
-- Look for `resource_group_name = "ai-lz-rg-01"` (line ~19)
+**Note:** This configuration supports variable-driven sandbox deployments. You can set variables via:
+
+- A `terraform.tfvars` file, or
+- Environment variables (e.g., `TF_VAR_location`, `TF_VAR_resource_group_name`), or
+- The included `main.tfvars.json`.
+
+Common variables:
+
+- `location` (validated to US regions only)
+- `resource_group_name`
+- `vnet_name`
+- `vnet_address_space`
 
 ---
 
 ### Step 5: Initialize Terraform
 
-This downloads the required providers and modules:
+This downloads the required providers and modules (pinned to azurerm ~> 4.54 and azapi ~> 2.5):
 
 ```powershell
 terraform init
@@ -252,17 +261,25 @@ terraform init
 ```
 Initializing the backend...
 Initializing provider plugins...
-- Finding hashicorp/azurerm versions matching "~> 4.21"...
+- Finding hashicorp/azurerm versions matching "~> 4.54"...
+- Finding azure/azapi versions matching "~> 2.5"...
 - Finding hashicorp/http versions matching "~> 3.4"...
-- Installing hashicorp/azurerm v4.21.x...
-- Installed hashicorp/azurerm v4.21.x
+- Finding hashicorp/random versions matching "~> 3.5"...
+- Installing hashicorp/azurerm v4.55.0...
+- Installed hashicorp/azurerm v4.55.0
+- Installing azure/azapi v2.8.0...
+- Installed azure/azapi v2.8.0
+- Installing hashicorp/http v3.5.0...
+- Installed hashicorp/http v3.5.0
+- Installing hashicorp/random v3.7.2...
+- Installed hashicorp/random v3.7.2
 
 Terraform has been successfully initialized!
 ```
 
 **If you see errors:**
 - Check your internet connection
-- Ensure you have Terraform 1.9+ installed
+- Ensure you have Terraform 1.10+ installed
 - Try running `terraform init -upgrade`
 
 ---
@@ -442,9 +459,10 @@ terraform init
 
 ## Understanding the Terraform Files
 
-- **`terraform.tf`**: Defines Terraform version and required providers (azurerm, http, random)
-- **`variables.tf`**: Defines input variables (only `enable_telemetry` in this case)
+- **`terraform.tf`**: Defines Terraform version and required providers (azurerm, azapi, http, random)
+- **`variables.tf`**: Defines input variables (telemetry, location/resource naming, VNet settings, and Key Vault IP allowlist inputs)
 - **`main.tf`**: The main configuration that defines all Azure resources
+- **`modules/`**: Local module sources used by this sandbox configuration
 - **`terraform.tfstate`**: Created after deployment, stores current infrastructure state (DO NOT manually edit)
 - **`terraform.tfvars`**: (Optional) Your custom variable values
 - **`backend.tf`**: (Optional) Remote backend configuration for state storage
@@ -494,7 +512,7 @@ If you encounter issues:
 
 ## Summary Checklist
 
-- [ ] Install Terraform (1.9+)
+- [ ] Install Terraform (1.10+)
 - [ ] Install Azure CLI
 - [ ] Run `az login` and set correct subscription
 - [ ] Register required Azure resource providers

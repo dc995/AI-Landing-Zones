@@ -1,0 +1,22 @@
+variable "jumpvm_definition" {
+  type = object({
+    deploy                     = optional(bool, true)
+    name                       = optional(string)
+    sku                        = optional(string, "Standard_B2s")
+    tags                       = optional(map(string), {})
+    enable_telemetry           = optional(bool, true)
+    zonal_deployment_enabled   = optional(bool, true)
+    encryption_at_host_enabled = optional(bool, true)
+  })
+  default     = {}
+  description = <<DESCRIPTION
+Configuration object for the Jump VM to be created for managing the implementation services.
+
+- `name` - (Optional) The name of the Jump VM. If not provided, a name will be generated.
+- `sku` - (Optional) The VM size/SKU for the Jump VM. Default is "Standard_B2s".
+- `tags` - (Optional) Map of tags to assign to the Jump VM.
+- `enable_telemetry` - (Optional) Whether telemetry is enabled for the Jump VM module. Default is true.
+- `zonal_deployment_enabled` - (Optional) Whether the VM should be pinned to an availability zone when supported. Default is true.
+- `encryption_at_host_enabled` - (Optional) Whether encryption at host is enabled for the VM. Default is true.
+DESCRIPTION
+}

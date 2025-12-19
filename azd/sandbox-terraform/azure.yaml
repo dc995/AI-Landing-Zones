@@ -1,0 +1,16 @@
+name: ai-landing-zones-sandbox
+metadata:
+  template: sandbox-terraform
+
+infra:
+  provider: terraform
+  path: ../../terraform
+
+hooks:
+  postprovision:
+    windows:
+      shell: pwsh
+      run: ../../scripts/postprovision.ps1
+    posix:
+      shell: sh
+      run: ../../scripts/postprovision.sh

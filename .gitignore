@@ -14,6 +14,25 @@
 .azure
 .bld/
 
+# Local Terraform distribution folder (developer-only)
+terrafromdist/
+terraformdist/
+
+# Terraform local artifacts (never commit)
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfplan
+**/*.plan
+
+# Local sandbox run outputs (transcripts/plans)
+scripts/sandbox-deploy/runs/
+
+# Local deployment logs / evidence bundles (environment-specific; never commit)
+deployments/
+docs/deployment-audit*.md
+docs/deployment-audit-sandbox*.md
+
 # Bicep build outputs (don’t commit generated ARM templates)
 bicep/**/*.json
 bicep/deploy/

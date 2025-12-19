@@ -1,10 +1,14 @@
 terraform {
-  required_version = ">= 1.9, < 2.0"
+  required_version = ">= 1.10, < 2.0"
 
   required_providers {
     azurerm = {
       source  = "hashicorp/azurerm"
-      version = "~> 4.21"
+      version = "~> 4.54"
+    }
+    azapi = {
+      source  = "azure/azapi"
+      version = "~> 2.5, < 2.8.0"
     }
     http = {
       source  = "hashicorp/http"
@@ -32,3 +36,5 @@ provider "azurerm" {
   storage_use_azuread = true
   #subscription_id = ""
 }
+
+provider "azapi" {}

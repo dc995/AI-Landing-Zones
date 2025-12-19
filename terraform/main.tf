@@ -14,17 +14,34 @@ data "http" "ip" {
   }
 }
 
-module "test" {
-  //source = "./.terraform/modules/test"  # Reference to local module in .terraform folder
-  source  = "Azure/avm-ptn-aiml-landing-zone/azurerm"
-  version = "0.1.1"
+locals {
+  key_vault_static_ip_rules = [
+    "52.177.6.198/32",
+    "52.167.112.163/32",
+    "52.177.6.190/32",
+    "52.167.115.14/32"
+  ]
+  key_vault_dynamic_ip_rule = trimspace(data.http.ip.response_body) != "" ? "${trimspace(data.http.ip.response_body)}/32" : null
+  key_vault_ip_rules = distinct(
+    compact(
+      concat(
+        local.key_vault_static_ip_rules,
+        var.key_vault_additional_ip_rules,
+        local.key_vault_dynamic_ip_rule != null ? [local.key_vault_dynamic_ip_rule] : []
+      )
+    )
+  )
+}
 
-  location            = "swedencentral" #temporarily pinning on australiaeast for capacity limits in test subscription.
-//  resource_group_name = "ai-lz-rg-standalone-${substr(module.naming.unique-seed, 0, 5)}"
-  resource_group_name = "ai-lz-rg-01"
+module "test" {
+  source = "./modules/avm-ptn-aiml-landing-zone"
+
+  location = var.location #driven by azd env/TF_VAR_location for sandbox deployments.
+  //  resource_group_name = "ai-lz-rg-standalone-${substr(module.naming.unique-seed, 0, 5)}"
+  resource_group_name = var.resource_group_name
   vnet_definition = {
-    name          = "ai-lz-vnet-01"
-    address_space = "192.168.0.0/23" # has to be out of 192.168.0.0/16 currently. Other RFC1918 not supported for foundry capabilityHost injection.
+    name          = var.vnet_name
+    address_space = var.vnet_address_space # has to be out of 192.168.0.0/16 currently. Other RFC1918 not supported for foundry capabilityHost injection.
   }
   ai_foundry_definition = {
     purge_on_destroy = true
@@ -64,25 +81,35 @@ module "test" {
     }
     ai_search_definition = {
       this = {
-        enable_diagnostic_settings = false
+        enable_diagnostic_settings               = false
+        customer_managed_key_enforcement_enabled = var.enable_customer_managed_keys
       }
     }
     cosmosdb_definition = {
       this = {
         enable_diagnostic_settings = false
         consistency_level          = "Session"
+        customer_managed_key = var.enable_customer_managed_keys ? {
+          key_name = var.customer_managed_key_name
+        } : null
       }
     }
     key_vault_definition = {
       this = {
         enable_diagnostic_settings = false
+        customer_managed_key = var.enable_customer_managed_keys ? {
+          key_name = var.customer_managed_key_name
+        } : null
       }
     }
 
     storage_account_definition = {
       this = {
         enable_diagnostic_settings = false
-        shared_access_key_enabled  = true #configured for testing
+        shared_access_key_enabled  = false
+        customer_managed_key = var.enable_customer_managed_keys ? {
+          key_name = var.customer_managed_key_name
+        } : null
         endpoints = {
           blob = {
             type = "blob"
@@ -93,7 +120,7 @@ module "test" {
   }
   app_gateway_definition = {
     deploy = false
-    
+
     backend_address_pools = {
       example_pool = {
         name = "example-backend-pool"
@@ -134,9 +161,21 @@ module "test" {
     }
   }
   bastion_definition = {
+    sku               = "Standard"
+    tunneling_enabled = true
   }
   container_app_environment_definition = {
     enable_diagnostic_settings = false
+  }
+  buildvm_definition = {
+    sku                        = "Standard_DS2_v2"
+    zonal_deployment_enabled   = false
+    encryption_at_host_enabled = false
+  }
+  jumpvm_definition = {
+    sku                        = "Standard_DS2_v2"
+    zonal_deployment_enabled   = false
+    encryption_at_host_enabled = false
   }
   enable_telemetry           = var.enable_telemetry
   flag_platform_landing_zone = true
@@ -145,17 +184,26 @@ module "test" {
   }
   genai_cosmosdb_definition = {
     enable_diagnostic_settings = false
+    customer_managed_key = var.enable_customer_managed_keys ? {
+      key_name = var.customer_managed_key_name
+    } : null
   }
   genai_key_vault_definition = {
     #this is for AVM testing purposes only. Doing this as we don't have an easy for the test runner to be privately connected for testing.
     public_network_access_enabled = true
+    customer_managed_key = var.enable_customer_managed_keys ? {
+      key_name = var.customer_managed_key_name
+    } : null
     network_acls = {
       bypass   = "AzureServices"
-      ip_rules = ["${data.http.ip.response_body}/32"]
+      ip_rules = local.key_vault_ip_rules
     }
   }
   genai_storage_account_definition = {
     enable_diagnostic_settings = false
+    customer_managed_key = var.enable_customer_managed_keys ? {
+      key_name = var.customer_managed_key_name
+    } : null
   }
   ks_ai_search_definition = {
     enable_diagnostic_settings = false
